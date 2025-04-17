@@ -1,0 +1,54 @@
+Welcome to the policy-engine wiki!
+
+Topics:
+
+- Using Merkle Root or Hash for multiple policy configuration
+    - Parameters include:
+        - `access`
+            - Type: `uint256`
+            - Content: `target`, `selector` & `operation`
+        - `policy`
+            - Type: `address`
+        - `dataHash`
+            - Type: `bytes32`
+            - Content: `data` in `bytes` (Configuration Data)
+- The configuration initially happens with `configureImmediately(...)`
+    - This has to be called by the Safe (though it is independent of Safe contract implementation)
+    - This sets up multiple policy immediately
+    - No check is required for checking is the guard is enabled, because if the guard is enabled, then this tx won’t be executed.
+    - This doesn’t have to be behind a time delay as well, because the guard is not setup yet.
+- Normal flow of configuration
+    - Two step process
+        - `requestConfigure(root, ...)`
+            - This sets the time delay for the root which is the hashed data for the configuration to be setup.
+        - `applyConfigure(configure, ...)`
+            - This sets the policy after the time delay is passed.
+- Invalidate configuration
+    - `invalidateConfiguration(root)`
+    - This is to invalidate any configuration from the normal flow of configuration if a mistake while setup was made.
+- Policy per Tx
+    - For a particular Tx, we only use a single policy at a time.
+- Guard Removal
+    - Guard removal is not a special case, rather has to be going through the Allow List Policy.
+    - When the guard is to be removed, we use the normal flow of configuration to setup the call to safe itself, with the selector as `setGuard`
+    - Once the delay is over, we use the `applyConfigure(...)` and remove the guard (can be done with a multisend.
+- Cosigner Fallback mechanism
+    - We should have a fallback cosigner mechanism for executing one time transaction or immediate transaction.
+    - We should use a specific function, say `execute` in the fallback policy to execute the transaction (Making it easy for the `access` to be specific in this case)
+        - The parameter could include the target, selector, operation, etc.
+    - This could be monetized as well.
+    - This is low priority at the moment in terms of implementation.
+- Registry of Policies and Decoding functionality
+    - Using a registry for the policies which helps to ease the setup.
+    - This can be handled by the Safe Team or some collective.
+    - Only audited policy should be added to the registry.
+    - Only pre-approved policies are allowed in Safe.
+    - Decoding of transactions based on the policy can also be included (inspired based on Richard’s Tx decoder)
+    - This is low priority at the moment in terms of implementation.
+- Wallet Feature: Tx Value Limit
+    - We can use chainlink data streams to pull the data regarding USD value, if we want to have some limits based on USD value.
+- Formal Verification
+    - We should have a template which makes it easier for new policy to write formal verification.
+        - Specs
+        - Helper function
+        - Things to cover (maybe a checklist), etc.
